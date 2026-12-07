@@ -762,9 +762,9 @@ tooltip {
     border-radius: 12px;
 }
 
-tooltip label { color: @text; }
+tooltip label { color: @text; padding: 2px 3px; }
 
-#workspaces, #clock, #custom-hotkeys, .modules-right {
+#workspaces, #clock, .modules-right {
     background: @surface;
     border: 1px solid @edge;
     border-radius: 999px;
@@ -775,17 +775,51 @@ tooltip label { color: @text; }
 
 .modules-right { padding: 0 7px; }
 
-#cpu, #memory, #pulseaudio, #network, #language, #battery, #tray {
+#cpu, #memory, #pulseaudio, #network, #language, #battery {
     padding: 0 2px;
 }
 
-#custom-hotkeys {
-    color: @text;
-    font-weight: 700;
-    padding: 0 13px;
+#custom-hotkeys-apps, #custom-hotkeys-windows,
+#custom-hotkeys-system, #custom-hotkeys-other {
+    background: @surface;
+    border: 1px solid @edge;
+    border-radius: 999px;
+    color: @muted;
+    font-size: 13px;
+    min-width: 22px;
+    padding: 0 3px;
+    margin: 4px 0;
 }
 
-#custom-hotkeys.error { color: @muted; }
+#custom-hotkeys-apps:hover, #custom-hotkeys-windows:hover,
+#custom-hotkeys-system:hover, #custom-hotkeys-other:hover {
+    background: #282828;
+    color: @text;
+    border-color: #555555;
+}
+
+#tray {
+    background: #1d1d1d;
+    border: 1px solid @edge;
+    border-radius: 999px;
+    padding: 0 7px;
+    margin: 4px 0;
+}
+
+#tray widget > image { opacity: 0.78; }
+#tray widget:hover > image, #tray > .needs-attention > image { opacity: 1; }
+#tray > .needs-attention { box-shadow: inset 0 -2px @accent; }
+
+#tray menu {
+    background: #151515;
+    color: @text;
+    border: 1px solid @edge;
+    border-radius: 10px;
+    padding: 4px;
+}
+
+#tray menuitem { border-radius: 6px; padding: 5px 8px; }
+#tray menuitem:hover { background: #292929; }
 
 #workspaces button {
     background: @muted;
@@ -810,10 +844,6 @@ tooltip label { color: @text; }
     color: @muted;
 }
 
-#custom-hotkeys:hover {
-    background: #2b2b2b;
-}
-
 #battery.charging { color: @text; }
 
 #network.disconnected, #battery.warning:not(.charging),
@@ -832,7 +862,10 @@ CSS
     "spacing": 8,
     "modules-left": [
         "hyprland/workspaces",
-        "custom/hotkeys"
+        "custom/hotkeys-apps",
+        "custom/hotkeys-windows",
+        "custom/hotkeys-system",
+        "custom/hotkeys-other"
     ],
     "modules-center": [
         "clock"
@@ -856,20 +889,17 @@ CSS
     },
     "clock": {
         "format": "{:%H:%M}",
-        "format-alt": "{:%d.%m.%Y  %H:%M}",
-        "tooltip-format": "<tt>{calendar}</tt>",
+        "interval": 10,
+        "tooltip-format": "<tt><small>{calendar}</small></tt>",
         "calendar": {
+            "mode": "month",
             "format": {
-                "today": "<span color='#ff5c5c'><b>{}</b></span>"
+                "months": "<span color='#f5f5f5'><b>{}</b></span>",
+                "weekdays": "<span color='#a9a9a9'>{}</span>",
+                "days": "<span color='#e5e5e5'>{}</span>",
+                "today": "<span color='#121212' background='#ff5c5c'><b>{}</b></span>"
             }
         }
-    },
-    "custom/hotkeys": {
-        "exec": "~/.config/waybar/scripts/hotkeys.py",
-        "return-type": "json",
-        "interval": 15,
-        "tooltip": true,
-        "on-click": "~/.config/waybar/scripts/hotkeys.py --menu"
     },
     "cpu": {
         "format": " {usage}%",
@@ -923,23 +953,63 @@ CSS
         ]
     },
     "tray": {
-        "icon-size": 13,
-        "spacing": 6
+        "icon-size": 14,
+        "spacing": 6,
+        "show-passive-items": false,
+        "tooltip": true
     },
     "margin-top": 10,
     "margin-left": 10,
-    "margin-right": 10
+    "margin-right": 10,
+    "fixed-center": true,
+    "custom/hotkeys-apps": {
+        "exec": "~/.config/waybar/scripts/hotkeys.py apps",
+        "return-type": "json",
+        "interval": 15,
+        "tooltip": true
+    },
+    "custom/hotkeys-windows": {
+        "exec": "~/.config/waybar/scripts/hotkeys.py windows",
+        "return-type": "json",
+        "interval": 15,
+        "tooltip": true
+    },
+    "custom/hotkeys-system": {
+        "exec": "~/.config/waybar/scripts/hotkeys.py system",
+        "return-type": "json",
+        "interval": 15,
+        "tooltip": true
+    },
+    "custom/hotkeys-other": {
+        "exec": "~/.config/waybar/scripts/hotkeys.py other",
+        "return-type": "json",
+        "interval": 15,
+        "tooltip": true
+    }
 }
 WAYBAR
     mkdir -p -- "$css/scripts"
     cat > "$css/scripts/hotkeys.py" <<'HOTKEYS'
 #!/usr/bin/env python3
-"""Show Hyprland's active keybindings in Waybar and Rofi."""
+"""Supply a compact, live shortcut tooltip for one Waybar module."""
 
 import argparse
+from html import escape
 import json
 import subprocess
+from textwrap import shorten
 
+GROUPS = {
+    "apps": ("Приложения", "󰀻"),
+    "windows": ("Окна", "󰖲"),
+    "system": ("Система", "󰒓"),
+    "other": ("Прочее", "󰌌"),
+}
+HIDDEN_SECTIONS = {"Рабочие пространства", "Рабочие столы", "Мультимедиа"}
+WORKSPACE_DISPATCHERS = {
+    "workspace", "movetoworkspace", "movetoworkspacesilent",
+    "togglespecialworkspace", "workspaceopt",
+}
 MODIFIERS = (
     (64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift"),
     (2, "Caps"), (16, "Mod2"), (32, "Mod3"), (128, "Mod5"),
@@ -949,9 +1019,6 @@ KEY_NAMES = {
     "space": "Space", "mouse:272": "ЛКМ", "mouse:273": "ПКМ", "mouse:274": "СКМ",
     "mouse_up": "Колесо ↑", "mouse_down": "Колесо ↓",
 }
-GROUPS = (
-    "Приложения", "Окна", "Рабочие пространства", "Система", "Мультимедиа", "Прочее",
-)
 QUERY_ERRORS = (OSError, ValueError, subprocess.SubprocessError)
 
 
@@ -962,73 +1029,75 @@ def hyprctl(*args):
     return json.loads(result.stdout)
 
 
-def read_bindings():
+def read_bindings(group):
+    section_name = GROUPS[group][0]
+    sections = {name for name, _ in GROUPS.values()}
     for bind in hyprctl("binds"):
-        mask = bind.get("modmask", 0)
-        keys = [name for flag, name in MODIFIERS if mask & flag]
-        key = bind.get("key")
+        key = bind.get("key", "")
+        dispatcher = bind.get("dispatcher", "")
+        description = bind.get("description", "").strip()
+        section, separator, label = description.partition(" | ")
+        if (
+            section in HIDDEN_SECTIONS
+            or dispatcher in WORKSPACE_DISPATCHERS
+            or key.startswith(("XF86Audio", "XF86MonBrightness"))
+        ):
+            continue
+        if not separator or section not in sections:
+            section, label = "Прочее", description
+        if section != section_name:
+            continue
+
+        modifiers = [name for flag, name in MODIFIERS if bind.get("modmask", 0) & flag]
         if not key:
-            code = bind.get("keycode", 0)
-            if code:
-                key = f"code:{code}"
-            else:
-                key = "Любая клавиша" if bind.get("catch_all") else "Комбинация модификаторов"
+            code = bind.get("keycode")
+            key = f"code:{code}" if code else "Любая" if bind.get("catch_all") else ""
         key = KEY_NAMES.get(key.lower(), key.upper() if len(key) == 1 else key)
-        shortcut = " + ".join([*keys, key])
-        group = GROUPS[-1]
-        title = bind.get("description", "").strip()
-        section, separator, label = title.partition(" | ")
-        if separator and section in GROUPS:
-            group, title = section, label
-        if not title:
-            title = " ".join(filter(None, (bind.get("dispatcher"), bind.get("arg"))))
-            title = title or "Действие Hyprland"
+        shortcut = "+".join(filter(None, (*modifiers, key))) or "Модификаторы"
+        title = label or " ".join(filter(None, (dispatcher, bind.get("arg"))))
+        title = title or "Действие Hyprland"
         submap = bind.get("submap")
         if submap and submap not in ("global", "reset"):
             title = f"[{submap}] {title}"
         if bind.get("release"):
-            title += " (при отпускании)"
-        yield group, shortcut, " ".join(title.splitlines())
+            title += " (отпускание)"
+        yield shortcut, shorten(title, width=44, placeholder="…")
 
-    try:
-        options = hyprctl("getoption", "input:kb_options").get("str", "")
-    except QUERY_ERRORS:
-        options = ""
-    if "grp:win_space_toggle" in {option.strip() for option in options.split(",")}:
-        yield "Система", "Super + Space", "Переключить раскладку"
+    if group == "system":
+        try:
+            options = hyprctl("getoption", "input:kb_options").get("str", "")
+        except QUERY_ERRORS:
+            options = ""
+        if "grp:win_space_toggle" in {option.strip() for option in options.split(",")}:
+            yield "Super+Space", "Сменить раскладку"
 
 
-def show_menu(rows):
-    subprocess.run(
-        ["rofi", "-dmenu", "-i", "-no-custom", "-p", "Клавиши",
-         "-theme-str", "window { width: 760px; } listview { lines: 12; }"],
-        input="\n".join(rows) + "\n", text=True, stdout=subprocess.DEVNULL,
-    )
+def format_tooltip(title, rows):
+    width = max((len(key) for key, _ in rows), default=0)
+    lines = [f"<span foreground='#f5f5f5'><b>{escape(title)}</b></span>"]
+    for key, description in rows:
+        lines.append(
+            f"<tt><span foreground='#ff7474'>{escape(key.ljust(width))}</span></tt>"
+            f"  {escape(description)}"
+        )
+    return "<small>" + "\n".join(lines) + "</small>"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--menu", action="store_true", help="open the searchable list")
-    args = parser.parse_args()
-    status = {"text": "󰌌 Клавиши", "class": "hotkeys"}
+    parser.add_argument("group", choices=GROUPS)
+    group = parser.parse_args().group
+    title, icon = GROUPS[group]
     try:
-        rows = list(read_bindings())
+        rows = list(dict.fromkeys(read_bindings(group)))
+        status = {"text": icon, "tooltip": format_tooltip(title, rows), "class": "hint"}
+        if not rows:
+            status = {"text": ""}
     except QUERY_ERRORS:
-        status["tooltip"] = "Список клавиш недоступен. Запусти сессию Hyprland."
-        status["class"] = "error"
-        rows = None
-
-    if args.menu:
-        entries = (
-            [f"{group} · {keys}  —  {title}"
-             for section in GROUPS for group, keys, title in rows if group == section]
-            if rows is not None else [status["tooltip"]]
-        )
-        show_menu(entries or ["Список сочетаний пуст."])
-    else:
-        if rows is not None:
-            status["tooltip"] = f"{len(rows)} сочетаний\nНажми, чтобы открыть список с поиском"
-        print(json.dumps(status, ensure_ascii=False))
+        status = {"text": ""} if group == "other" else {
+            "text": icon, "tooltip": f"{title}\nСочетания недоступны", "class": "error",
+        }
+    print(json.dumps(status, ensure_ascii=False))
 
 
 if __name__ == "__main__":

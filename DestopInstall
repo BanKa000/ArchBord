@@ -764,15 +764,28 @@ tooltip {
 
 tooltip label { color: @text; }
 
-#workspaces, #clock, #custom-hotkeys,
-#cpu, #memory, #pulseaudio, #network, #language, #battery, #tray {
+#workspaces, #clock, #custom-hotkeys, .modules-right {
     background: @surface;
     border: 1px solid @edge;
     border-radius: 999px;
     padding: 0 9px;
 }
 
-#workspaces { padding: 0 5px; }
+#workspaces { padding: 0 8px; }
+
+.modules-right { padding: 0 7px; }
+
+#cpu, #memory, #pulseaudio, #network, #language, #battery, #tray {
+    padding: 0 2px;
+}
+
+#custom-hotkeys {
+    color: @text;
+    font-weight: 700;
+    padding: 0 13px;
+}
+
+#custom-hotkeys.error { color: @muted; }
 
 #workspaces button {
     background: @muted;
@@ -782,7 +795,7 @@ tooltip label { color: @text; }
     min-height: 6px;
     font-size: 0;
     padding: 0;
-    margin: 7px 3px;
+    margin: 11px 3px;
 }
 
 #workspaces button label { font-size: 0; padding: 0; }
@@ -791,7 +804,7 @@ tooltip label { color: @text; }
 #workspaces button:hover { border-color: @text; background: @text; }
 #workspaces button.urgent { border-color: @accent; background: @accent; }
 
-#clock { font-weight: 700; font-size: 14px; padding: 0 14px; }
+#clock { font-weight: 700; font-size: 16px; padding: 0 18px; }
 
 #cpu, #memory, #pulseaudio.muted {
     color: @muted;
@@ -801,9 +814,7 @@ tooltip label { color: @text; }
     background: #2b2b2b;
 }
 
-#battery.charging {
-    border-color: #828282;
-}
+#battery.charging { color: @text; }
 
 #network.disconnected, #battery.warning:not(.charging),
 #battery.critical:not(.charging) {
@@ -813,22 +824,217 @@ CSS
     printf '@import url("style.css");\n' > "$css/style-dark.css"
     cp -- "$css/style-dark.css" "$css/style-light.css"
 
-    local waybar_config=$source_dir/config/waybar/config.jsonc
-    if [[ -f $waybar_config && ! -L $waybar_config ]]; then
-        # The upstream JSONC keeps these entries and their flat definitions on separate lines.
-        awk '
-            /^[[:space:]]*"custom\/tv-(display|audio)"[[:space:]]*:[[:space:]]*[{]/ {
-                skipping = ($0 !~ /[}][[:space:]]*,?[[:space:]]*$/)
-                next
+    cat > "$css/config.jsonc" <<'WAYBAR'
+{
+    "layer": "top",
+    "position": "top",
+    "height": 34,
+    "spacing": 8,
+    "modules-left": [
+        "hyprland/workspaces",
+        "custom/hotkeys"
+    ],
+    "modules-center": [
+        "clock"
+    ],
+    "modules-right": [
+        "cpu",
+        "memory",
+        "pulseaudio",
+        "network",
+        "hyprland/language",
+        "battery",
+        "tray"
+    ],
+    "hyprland/workspaces": {
+        "format": "",
+        "persistent-workspaces": {
+            "*": 5
+        },
+        "on-scroll-up": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e-1\" })'",
+        "on-scroll-down": "hyprctl dispatch 'hl.dsp.focus({ workspace = \"e+1\" })'"
+    },
+    "clock": {
+        "format": "{:%H:%M}",
+        "format-alt": "{:%d.%m.%Y  %H:%M}",
+        "tooltip-format": "<tt>{calendar}</tt>",
+        "calendar": {
+            "format": {
+                "today": "<span color='#ff5c5c'><b>{}</b></span>"
             }
-            skipping {
-                if ($0 ~ /^[[:space:]]*[}][[:space:]]*,?[[:space:]]*$/) skipping = 0
-                next
-            }
-            /^[[:space:]]*"custom\/tv-(display|audio)"[[:space:]]*,?[[:space:]]*$/ { next }
-            { gsub(/#7aa2f7/, "#ff5c5c"); print }
-        ' "$waybar_config" > "$css/config.jsonc"
-    fi
+        }
+    },
+    "custom/hotkeys": {
+        "exec": "~/.config/waybar/scripts/hotkeys.py",
+        "return-type": "json",
+        "interval": 15,
+        "tooltip": true,
+        "on-click": "~/.config/waybar/scripts/hotkeys.py --menu"
+    },
+    "cpu": {
+        "format": " {usage}%",
+        "interval": 3
+    },
+    "memory": {
+        "format": "󰍛 {percentage}%",
+        "interval": 5,
+        "tooltip-format": "{used:0.1f} / {total:0.1f} GiB"
+    },
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "󰖁",
+        "scroll-step": 5,
+        "on-click": "pavucontrol",
+        "format-icons": {
+            "default": [
+                "",
+                "",
+                ""
+            ]
+        },
+        "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
+    },
+    "network": {
+        "format-wifi": " {essid}",
+        "format-ethernet": "󰈀 eth",
+        "format-disconnected": "󰤭 offline",
+        "tooltip-format": "{ifname} {ipaddr}  ↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
+        "on-click": "kitty -e nmtui",
+        "max-length": 20
+    },
+    "hyprland/language": {
+        "format-en": " en",
+        "format-ru": " ru"
+    },
+    "battery": {
+        "format": "{icon} {capacity}%",
+        "format-charging": " {capacity}%",
+        "format-full": " full",
+        "states": {
+            "warning": 25,
+            "critical": 10
+        },
+        "format-icons": [
+            "",
+            "",
+            "",
+            "",
+            ""
+        ]
+    },
+    "tray": {
+        "icon-size": 13,
+        "spacing": 6
+    },
+    "margin-top": 10,
+    "margin-left": 10,
+    "margin-right": 10
+}
+WAYBAR
+    mkdir -p -- "$css/scripts"
+    cat > "$css/scripts/hotkeys.py" <<'HOTKEYS'
+#!/usr/bin/env python3
+"""Show Hyprland's active keybindings in Waybar and Rofi."""
+
+import argparse
+import json
+import subprocess
+
+MODIFIERS = (
+    (64, "Super"), (4, "Ctrl"), (8, "Alt"), (1, "Shift"),
+    (2, "Caps"), (16, "Mod2"), (32, "Mod3"), (128, "Mod5"),
+)
+KEY_NAMES = {
+    "left": "←", "right": "→", "up": "↑", "down": "↓", "print": "PrtSc",
+    "space": "Space", "mouse:272": "ЛКМ", "mouse:273": "ПКМ", "mouse:274": "СКМ",
+    "mouse_up": "Колесо ↑", "mouse_down": "Колесо ↓",
+}
+GROUPS = (
+    "Приложения", "Окна", "Рабочие пространства", "Система", "Мультимедиа", "Прочее",
+)
+QUERY_ERRORS = (OSError, ValueError, subprocess.SubprocessError)
+
+
+def hyprctl(*args):
+    result = subprocess.run(
+        ["hyprctl", "-j", *args], capture_output=True, text=True, check=True, timeout=2
+    )
+    return json.loads(result.stdout)
+
+
+def read_bindings():
+    for bind in hyprctl("binds"):
+        mask = bind.get("modmask", 0)
+        keys = [name for flag, name in MODIFIERS if mask & flag]
+        key = bind.get("key")
+        if not key:
+            code = bind.get("keycode", 0)
+            if code:
+                key = f"code:{code}"
+            else:
+                key = "Любая клавиша" if bind.get("catch_all") else "Комбинация модификаторов"
+        key = KEY_NAMES.get(key.lower(), key.upper() if len(key) == 1 else key)
+        shortcut = " + ".join([*keys, key])
+        group = GROUPS[-1]
+        title = bind.get("description", "").strip()
+        section, separator, label = title.partition(" | ")
+        if separator and section in GROUPS:
+            group, title = section, label
+        if not title:
+            title = " ".join(filter(None, (bind.get("dispatcher"), bind.get("arg"))))
+            title = title or "Действие Hyprland"
+        submap = bind.get("submap")
+        if submap and submap not in ("global", "reset"):
+            title = f"[{submap}] {title}"
+        if bind.get("release"):
+            title += " (при отпускании)"
+        yield group, shortcut, " ".join(title.splitlines())
+
+    try:
+        options = hyprctl("getoption", "input:kb_options").get("str", "")
+    except QUERY_ERRORS:
+        options = ""
+    if "grp:win_space_toggle" in {option.strip() for option in options.split(",")}:
+        yield "Система", "Super + Space", "Переключить раскладку"
+
+
+def show_menu(rows):
+    subprocess.run(
+        ["rofi", "-dmenu", "-i", "-no-custom", "-p", "Клавиши",
+         "-theme-str", "window { width: 760px; } listview { lines: 12; }"],
+        input="\n".join(rows) + "\n", text=True, stdout=subprocess.DEVNULL,
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--menu", action="store_true", help="open the searchable list")
+    args = parser.parse_args()
+    status = {"text": "󰌌 Клавиши", "class": "hotkeys"}
+    try:
+        rows = list(read_bindings())
+    except QUERY_ERRORS:
+        status["tooltip"] = "Список клавиш недоступен. Запусти сессию Hyprland."
+        status["class"] = "error"
+        rows = None
+
+    if args.menu:
+        entries = (
+            [f"{group} · {keys}  —  {title}"
+             for section in GROUPS for group, keys, title in rows if group == section]
+            if rows is not None else [status["tooltip"]]
+        )
+        show_menu(entries or ["Список сочетаний пуст."])
+    else:
+        if rows is not None:
+            status["tooltip"] = f"{len(rows)} сочетаний\nНажми, чтобы открыть список с поиском"
+        print(json.dumps(status, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
+HOTKEYS
+    chmod 755 -- "$css/scripts/hotkeys.py"
 
     local rofi_config=$source_dir/config/rofi/config.rasi
     if [[ -f $rofi_config && ! -L $rofi_config ]]; then
@@ -1017,7 +1223,67 @@ sed -E '
     /^[[:space:]]*mirror[[:space:]]*=[[:space:]]*displayMode/d
     /hl[.]exec_cmd\("~\/\.local\/bin\/live-wallpaper"\)/c\
   hl.exec_cmd("hyprpaper")
-' "$source_dir/config/hypr/hyprland.lua" > "$overlay_dir/config/hypr/hyprland.lua"
+    /hl[.]exec_cmd\("waybar"\)/c\
+  hl.exec_cmd("waybar -c ~/.config/waybar/config.jsonc")
+' "$source_dir/config/hypr/hyprland.lua" > "$work_dir/hyprland.lua"
+awk -f - "$work_dir/hyprland.lua" > "$overlay_dir/config/hypr/hyprland.lua" <<'BIND_DESCRIPTIONS'
+function describe(line) {
+    if (line ~ /exec_cmd\(terminal\)/)       return "\"Приложения | Терминал\""
+    if (line ~ /exec_cmd\(fileManager\)/)    return "\"Приложения | Файловый менеджер\""
+    if (line ~ /exec_cmd\(browser\)/)        return "\"Приложения | Браузер\""
+    if (line ~ /exec_cmd\(menu\)/)           return "\"Приложения | Запуск приложений\""
+    if (line ~ /clipboard-menu/)             return "\"Приложения | История буфера обмена\""
+    if (line ~ /rofi -show window/)          return "\"Окна | Список окон\""
+    if (line ~ /window\.close/)             return "\"Окна | Закрыть окно\""
+    if (line ~ /window\.float/)             return "\"Окна | Переключить плавающий режим\""
+    if (line ~ /window\.pseudo/)            return "\"Окна | Переключить псевдотайлинг\""
+    if (line ~ /togglesplit/)                return "\"Окна | Изменить направление разделения\""
+    if (line ~ /window\.drag/)              return "\"Окна | Перетащить окно\""
+    if (line ~ /window\.resize/)            return "\"Окна | Изменить размер окна\""
+    if (line ~ /direction = "left"/)         return "\"Окна | Фокус влево\""
+    if (line ~ /direction = "right"/)        return "\"Окна | Фокус вправо\""
+    if (line ~ /direction = "up"/)           return "\"Окна | Фокус вверх\""
+    if (line ~ /direction = "down"/)         return "\"Окна | Фокус вниз\""
+    if (line ~ /focus.*workspace = i[[:space:]]*[}]/)
+        return "\"Рабочие пространства | Перейти на стол \" .. i"
+    if (line ~ /window\.move.*workspace = i[[:space:]]*[}]/)
+        return "\"Рабочие пространства | Окно на стол \" .. i"
+    if (line ~ /toggle_special/)            return "\"Рабочие пространства | Переключить специальный стол\""
+    if (line ~ /workspace = "special:magic"/)
+        return "\"Рабочие пространства | Переместить окно на специальный стол\""
+    if (line ~ /workspace = "e[+]1"/)        return "\"Рабочие пространства | Следующий стол\""
+    if (line ~ /workspace = "e-1"/)          return "\"Рабочие пространства | Предыдущий стол\""
+    if (line ~ /screenshot area/)           return "\"Система | Скриншот области\""
+    if (line ~ /screenshot screen/)          return "\"Система | Скриншот экрана\""
+    if (line ~ /lock-session/)              return "\"Система | Заблокировать экран\""
+    if (line ~ /hyprshutdown/)              return "\"Система | Выйти из Hyprland\""
+    if (line ~ /XF86AudioRaiseVolume/)      return "\"Мультимедиа | Увеличить громкость на 5%\""
+    if (line ~ /XF86AudioLowerVolume/)      return "\"Мультимедиа | Уменьшить громкость на 5%\""
+    if (line ~ /XF86AudioMute/)             return "\"Мультимедиа | Выкл/вкл звук\""
+    if (line ~ /XF86AudioMicMute/)          return "\"Мультимедиа | Выкл/вкл микрофон\""
+    if (line ~ /XF86MonBrightnessUp/)       return "\"Мультимедиа | Увеличить яркость на 5%\""
+    if (line ~ /XF86MonBrightnessDown/)     return "\"Мультимедиа | Уменьшить яркость на 5%\""
+    if (line ~ /XF86AudioNext/)             return "\"Мультимедиа | Следующий трек\""
+    if (line ~ /XF86AudioPrev/)             return "\"Мультимедиа | Предыдущий трек\""
+    if (line ~ /XF86AudioPlay|XF86AudioPause/)
+        return "\"Мультимедиа | Пауза или воспроизведение\""
+    return ""
+}
+
+/^[[:space:]]*(local[[:space:]]+[[:alnum:]_]+[[:space:]]*=[[:space:]]*)?hl[.]bind\(/ &&
+$0 !~ /[,{][[:space:]]*(description|desc)[[:space:]]*=/ {
+    description = describe($0)
+    if (description != "") {
+        if (match($0, /[}][[:space:]]*\)[[:space:]]*([[:space:]]--[[:space:]].*)?$/) &&
+            $0 ~ /\)[[:space:]]*,[[:space:]]*[{][[:space:]]*[[:alnum:]_]+[[:space:]]*=/) {
+            $0 = substr($0, 1, RSTART - 1) ", description = " description " " substr($0, RSTART)
+        } else if (match($0, /\)[[:space:]]*([[:space:]]--[[:space:]].*)?$/)) {
+            $0 = substr($0, 1, RSTART - 1) ", { description = " description " }" substr($0, RSTART)
+        }
+    }
+}
+{ print }
+BIND_DESCRIPTIONS
 
 retired_files=(.local/bin/display-mode .config/waybar/scripts/tv.py .local/bin/live-wallpaper)
 retirements=()

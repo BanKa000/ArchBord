@@ -721,7 +721,7 @@ while IFS= read -r line || [[ -n $line ]]; do
     fi
 done < "$source_dir/packages.txt"
 [[ -v known_packages[hyprland] ]] || die 'в packages.txt отсутствует hyprland.'
-for package in python firefox python-gobject gtk-layer-shell inter-font; do
+for package in python firefox python-gobject gtk-layer-shell inter-font ttf-jetbrains-mono-nerd; do
     if [[ ! -v known_packages[$package] ]]; then packages+=("$package"); fi
 done
 pacman_args=(-Syu --needed)
@@ -774,18 +774,19 @@ tooltip label { color: @text; padding: 2px 3px; }
 #workspaces { padding: 0 8px; }
 
 .modules-right {
+    color: #d3d3d3;
     font-feature-settings: "tnum";
-    padding: 0 7px;
+    padding: 0 9px;
 }
 
 #cpu, #memory, #pulseaudio, #network, #language, #battery {
     padding: 0 2px;
 }
 
-#cpu, #memory, #battery { min-width: 46px; }
-#pulseaudio { min-width: 48px; }
-#network { min-width: 104px; }
-#language { min-width: 29px; }
+#cpu, #memory, #battery { min-width: 43px; }
+#pulseaudio { min-width: 46px; }
+#network { min-width: 20px; }
+#language { min-width: 23px; font-weight: 600; }
 
 #custom-hotkeys-apps, #custom-hotkeys-windows,
 #custom-hotkeys-system, #custom-hotkeys-other {
@@ -807,14 +808,12 @@ tooltip label { color: @text; padding: 2px 3px; }
 }
 
 #tray {
-    background: #1d1d1d;
-    border: 1px solid @edge;
-    border-radius: 999px;
-    padding: 0 7px;
-    margin: 4px 0;
+    border-left: 1px solid @edge;
+    padding-left: 8px;
+    margin: 7px 0;
 }
 
-#tray widget > image { opacity: 0.78; }
+#tray widget > image { opacity: 0.72; }
 #tray widget:hover > image, #tray > .needs-attention > image { opacity: 1; }
 #tray > .needs-attention { box-shadow: inset 0 -2px @accent; }
 
@@ -871,7 +870,7 @@ CSS
     "layer": "top",
     "position": "top",
     "height": 34,
-    "spacing": 8,
+    "spacing": 6,
     "modules-left": [
         "hyprland/workspaces",
         "custom/hotkeys-apps",
@@ -906,20 +905,20 @@ CSS
         "on-click": "~/.config/waybar/scripts/calendar-popup.py"
     },
     "cpu": {
-        "format": " {usage}%",
-        "align": 0.5,
+        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 9'></span> {usage}%",
+        "align": 0.0,
         "interval": 3
     },
     "memory": {
-        "format": "󰍛 {percentage}%",
-        "align": 0.5,
+        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>󰍛</span> {percentage}%",
+        "align": 0.0,
         "interval": 5,
         "tooltip-format": "{used:0.1f} / {total:0.1f} GiB"
     },
     "pulseaudio": {
-        "format": "{icon} {volume}%",
-        "format-muted": "󰖁",
-        "align": 0.5,
+        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>{icon}</span> {volume}%",
+        "format-muted": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>󰖁</span>",
+        "align": 0.0,
         "scroll-step": 5,
         "on-click": "pavucontrol",
         "format-icons": {
@@ -932,24 +931,27 @@ CSS
         "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
     },
     "network": {
-        "format-wifi": " {essid}",
-        "format-ethernet": "󰈀 eth",
-        "format-disconnected": "󰤭 offline",
+        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>󰈀</span>",
+        "format-wifi": "<span font_desc='JetBrainsMono Nerd Font Mono 9'></span>",
+        "format-ethernet": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>󰈀</span>",
+        "format-linked": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>󰈀</span>",
+        "format-disconnected": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>󰤭</span>",
         "tooltip-format": "{ifname} {ipaddr}  ↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
+        "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ifname} {ipaddr}  ↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
+        "tooltip-format-disconnected": "Сеть отключена",
         "on-click": "kitty -e nmtui",
-        "max-length": 13,
         "align": 0.5
     },
     "hyprland/language": {
-        "format-en": " en",
-        "format-ru": " ru",
+        "format-en": "EN",
+        "format-ru": "RU",
         "align": 0.5
     },
     "battery": {
-        "format": "{icon} {capacity}%",
-        "format-charging": " {capacity}%",
-        "format-full": " full",
-        "align": 0.5,
+        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>{icon}</span> {capacity}%",
+        "format-charging": "<span font_desc='JetBrainsMono Nerd Font Mono 9'></span> {capacity}%",
+        "format-full": "<span font_desc='JetBrainsMono Nerd Font Mono 9'></span> {capacity}%",
+        "align": 0.0,
         "states": {
             "warning": 25,
             "critical": 10
@@ -963,8 +965,8 @@ CSS
         ]
     },
     "tray": {
-        "icon-size": 14,
-        "spacing": 6,
+        "icon-size": 13,
+        "spacing": 5,
         "show-passive-items": false,
         "tooltip": true
     },

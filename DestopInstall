@@ -773,11 +773,19 @@ tooltip label { color: @text; padding: 2px 3px; }
 
 #workspaces { padding: 0 8px; }
 
-.modules-right { padding: 0 7px; }
+.modules-right {
+    font-feature-settings: "tnum";
+    padding: 0 7px;
+}
 
 #cpu, #memory, #pulseaudio, #network, #language, #battery {
     padding: 0 2px;
 }
+
+#cpu, #memory, #battery { min-width: 46px; }
+#pulseaudio { min-width: 48px; }
+#network { min-width: 104px; }
+#language { min-width: 29px; }
 
 #custom-hotkeys-apps, #custom-hotkeys-windows,
 #custom-hotkeys-system, #custom-hotkeys-other {
@@ -822,23 +830,22 @@ tooltip label { color: @text; padding: 2px 3px; }
 #tray menuitem:hover { background: #292929; }
 
 #workspaces button {
-    background: @muted;
-    border: 1px solid @muted;
-    border-radius: 99px;
-    min-width: 6px;
-    min-height: 6px;
-    font-size: 0;
+    background: transparent;
+    border-radius: 6px;
+    min-width: 16px;
+    font-size: 10px;
+    color: @muted;
     padding: 0;
-    margin: 11px 3px;
+    margin: 4px 1px;
 }
 
-#workspaces button label { font-size: 0; padding: 0; }
-#workspaces button.empty { background: transparent; }
-#workspaces button.active { background: @text; border-color: @text; min-width: 13px; }
-#workspaces button:hover { border-color: @text; background: @text; }
-#workspaces button.urgent { border-color: @accent; background: @accent; }
+#workspaces button label { font-size: 10px; padding: 0; }
+#workspaces button.empty { color: #777777; }
+#workspaces button:hover { background: #282828; }
+#workspaces button.active, #workspaces button.urgent { color: @accent; }
 
 #clock {
+    min-width: 52px;
     font-weight: 700;
     font-size: 16px;
     font-feature-settings: "tnum";
@@ -885,7 +892,7 @@ CSS
         "tray"
     ],
     "hyprland/workspaces": {
-        "format": "",
+        "format": "●",
         "persistent-workspaces": {
             "*": 5
         },
@@ -900,16 +907,19 @@ CSS
     },
     "cpu": {
         "format": " {usage}%",
+        "align": 0.5,
         "interval": 3
     },
     "memory": {
         "format": "󰍛 {percentage}%",
+        "align": 0.5,
         "interval": 5,
         "tooltip-format": "{used:0.1f} / {total:0.1f} GiB"
     },
     "pulseaudio": {
         "format": "{icon} {volume}%",
         "format-muted": "󰖁",
+        "align": 0.5,
         "scroll-step": 5,
         "on-click": "pavucontrol",
         "format-icons": {
@@ -927,16 +937,19 @@ CSS
         "format-disconnected": "󰤭 offline",
         "tooltip-format": "{ifname} {ipaddr}  ↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
         "on-click": "kitty -e nmtui",
-        "max-length": 20
+        "max-length": 13,
+        "align": 0.5
     },
     "hyprland/language": {
         "format-en": " en",
-        "format-ru": " ru"
+        "format-ru": " ru",
+        "align": 0.5
     },
     "battery": {
         "format": "{icon} {capacity}%",
         "format-charging": " {capacity}%",
         "format-full": " full",
+        "align": 0.5,
         "states": {
             "warning": 25,
             "critical": 10
@@ -1114,6 +1127,11 @@ MONTHS = (
 )
 MONTH_LABELS = ("янв", "февр", "март", "апр", "май", "июнь", "июль", "авг", "сент", "окт", "нояб", "дек")
 WEEKDAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
+GRID_SPACING = 6
+DAY_CELL_WIDTH = 42
+MONTH_CELL_WIDTH = 106
+GRID_WIDTH = len(WEEKDAYS) * DAY_CELL_WIDTH + (len(WEEKDAYS) - 1) * GRID_SPACING
+WEEK_ROWS = 6
 
 CSS = b"""
 window.archbord-calendar { background-color: transparent; }
@@ -1143,7 +1161,6 @@ window.archbord-calendar { background-color: transparent; }
 }
 .calendar-card .month-title { font-size: 18px; font-weight: 700; }
 .calendar-card .month-title.picker-open { background-color: #242424; }
-.calendar-card .month-arrow { font-size: 23px; }
 .calendar-card .weekday { color: #a4a4a4; font-weight: 600; }
 .calendar-card .today { color: #a4a4a4; font-size: 14px; }
 .calendar-card button.current-day { border-color: #ff474b; }
@@ -1175,6 +1192,11 @@ class MonthView:
         return calendar.Calendar(firstweekday=calendar.MONDAY).monthdayscalendar(
             self.year, self.month
         )
+
+    @property
+    def week_slots(self):
+        weeks = self.weeks
+        return weeks + [[0] * len(WEEKDAYS) for _ in range(WEEK_ROWS - len(weeks))]
 
     def show_month(self, year, month):
         self.year = year
@@ -1246,13 +1268,34 @@ def build_window(app, Gtk, Gdk, layer_shell):
     card = style(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12), "calendar-card")
     window.add(card)
 
-    grid = Gtk.Grid(column_homogeneous=True, column_spacing=5, row_spacing=3)
-    grid.set_size_request(296, -1)
-    title = style(Gtk.Button(), "month-title")
+    grid = Gtk.Grid(column_homogeneous=True, column_spacing=GRID_SPACING, row_spacing=3)
+    grid.set_size_request(GRID_WIDTH, -1)
+    title = style(Gtk.Button(hexpand=True), "month-title")
+    title_contents = Gtk.Box(spacing=GRID_SPACING // 2)
+    title_label = Gtk.Label(hexpand=True)
+    title_chevron = Gtk.Image()
+    spacer = Gtk.Box()
+    for side in (spacer, title_chevron):
+        side.set_size_request(20, -1)
+    title_contents.pack_start(spacer, False, False, 0)
+    title_contents.pack_start(title_label, True, True, 0)
+    title_contents.pack_start(title_chevron, False, False, 0)
+    title.add(title_contents)
+
+    def add_cell(widget, column, row, width, height):
+        widget.set_size_request(width, height)
+        grid.attach(widget, column, row, 1, 1)
 
     def redraw():
         selecting_month = model.picker_year is not None
-        title.set_label(f"{model.heading}  {'⌃' if selecting_month else '⌄'}")
+        title_label.set_text(model.heading)
+        title.get_accessible().set_name(model.heading)
+        title_chevron.set_from_icon_name(
+            "pan-up-symbolic" if selecting_month else "pan-down-symbolic", Gtk.IconSize.MENU,
+        )
+        unit = "год" if selecting_month else "месяц"
+        previous.get_accessible().set_name(f"Предыдущий {unit}")
+        following.get_accessible().set_name(f"Следующий {unit}")
         if selecting_month:
             title.get_style_context().add_class("picker-open")
         else:
@@ -1262,13 +1305,12 @@ def build_window(app, Gtk, Gdk, layer_shell):
         if selecting_month:
             for index, name in enumerate(MONTH_LABELS):
                 button = Gtk.Button(label=name)
-                button.set_size_request(94, 43)
                 button.get_accessible().set_name(f"{MONTHS[index]} {model.picker_year}")
                 if index + 1 == model.highlighted_month:
                     style(button, "selected")
                 button.connect("clicked", choose_month, index + 1)
                 row, column = divmod(index, 3)
-                grid.attach(button, column, row, 1, 1)
+                add_cell(button, column, row, MONTH_CELL_WIDTH, 43)
         else:
             draw_days()
         grid.show_all()
@@ -1276,14 +1318,13 @@ def build_window(app, Gtk, Gdk, layer_shell):
     def draw_days():
         for column, weekday in enumerate(WEEKDAYS):
             label = style(Gtk.Label(label=weekday), "weekday")
-            label.set_size_request(38, 31)
-            grid.attach(label, column, 0, 1, 1)
-        for row, week in enumerate(model.weeks, start=1):
+            add_cell(label, column, 0, DAY_CELL_WIDTH, 31)
+        for row, week in enumerate(model.week_slots, start=1):
             for column, day in enumerate(week):
                 if day == 0:
+                    add_cell(Gtk.Box(), column, row, DAY_CELL_WIDTH, 36)
                     continue
                 button = Gtk.Button(label=str(day))
-                button.set_size_request(38, 36)
                 cell_date = date(model.year, model.month, day)
                 button.get_accessible().set_name(cell_date.strftime("%d.%m.%Y"))
                 if cell_date == model.today:
@@ -1291,7 +1332,7 @@ def build_window(app, Gtk, Gdk, layer_shell):
                 if cell_date == model.selected:
                     style(button, "selected")
                 button.connect("clicked", choose_day, day)
-                grid.attach(button, column, row, 1, 1)
+                add_cell(button, column, row, DAY_CELL_WIDTH, 36)
 
     def choose_day(_button, day):
         model.select(day)
@@ -1309,13 +1350,11 @@ def build_window(app, Gtk, Gdk, layer_shell):
         model.shift(direction)
         redraw()
 
-    header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
-    previous = style(Gtk.Button(label="‹"), "month-arrow")
-    following = style(Gtk.Button(label="›"), "month-arrow")
-    previous.get_accessible().set_name("Предыдущий месяц")
-    following.get_accessible().set_name("Следующий месяц")
-    previous.set_size_request(36, 36)
-    following.set_size_request(36, 36)
+    header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=GRID_SPACING)
+    previous = Gtk.Button.new_from_icon_name("go-previous-symbolic", Gtk.IconSize.MENU)
+    following = Gtk.Button.new_from_icon_name("go-next-symbolic", Gtk.IconSize.MENU)
+    for button in (previous, following):
+        button.set_size_request(DAY_CELL_WIDTH, 36)
     previous.connect("clicked", shift, -1)
     following.connect("clicked", shift, 1)
     title.connect("clicked", toggle_picker)

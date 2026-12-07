@@ -721,7 +721,7 @@ while IFS= read -r line || [[ -n $line ]]; do
     fi
 done < "$source_dir/packages.txt"
 [[ -v known_packages[hyprland] ]] || die 'в packages.txt отсутствует hyprland.'
-for package in python firefox python-gobject gtk-layer-shell; do
+for package in python firefox python-gobject gtk-layer-shell inter-font; do
     if [[ ! -v known_packages[$package] ]]; then packages+=("$package"); fi
 done
 pacman_args=(-Syu --needed)
@@ -743,7 +743,7 @@ prepare_theme() {
 @define-color accent #ff5c5c;
 
 * {
-    font-family: "JetBrainsMono Nerd Font", monospace;
+    font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
     font-size: 12px;
     min-height: 0;
     border: 0;
@@ -838,7 +838,12 @@ tooltip label { color: @text; padding: 2px 3px; }
 #workspaces button:hover { border-color: @text; background: @text; }
 #workspaces button.urgent { border-color: @accent; background: @accent; }
 
-#clock { font-weight: 700; font-size: 16px; padding: 0 18px; }
+#clock {
+    font-weight: 700;
+    font-size: 16px;
+    font-feature-settings: "tnum";
+    padding: 0 18px;
+}
 
 #cpu, #memory, #pulseaudio.muted {
     color: @muted;
@@ -1065,12 +1070,11 @@ def read_bindings(group):
 
 
 def format_tooltip(title, rows):
-    width = max((len(key) for key, _ in rows), default=0)
     lines = [f"<span foreground='#f5f5f5'><b>{escape(title)}</b></span>"]
     for key, description in rows:
         lines.append(
-            f"<tt><span foreground='#ff7474'>{escape(key.ljust(width))}</span></tt>"
-            f"  {escape(description)}"
+            f"<span foreground='#ff7474' weight='semibold'>{escape(key)}</span>"
+            f"  ·  {escape(description)}"
         )
     return "<small>" + "\n".join(lines) + "</small>"
 
@@ -1108,6 +1112,7 @@ MONTHS = (
     "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
     "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь",
 )
+MONTH_LABELS = ("янв", "февр", "март", "апр", "май", "июнь", "июль", "авг", "сент", "окт", "нояб", "дек")
 WEEKDAYS = ("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс")
 
 CSS = b"""
@@ -1118,8 +1123,9 @@ window.archbord-calendar { background-color: transparent; }
     border-radius: 15px;
     color: #f5f5f5;
     padding: 18px 22px;
-    font-family: sans-serif;
+    font-family: "Inter", sans-serif;
     font-size: 15px;
+    font-feature-settings: "tnum";
 }
 .calendar-card button {
     background-image: none;
@@ -1136,6 +1142,7 @@ window.archbord-calendar { background-color: transparent; }
     border-color: #444444;
 }
 .calendar-card .month-title { font-size: 18px; font-weight: 700; }
+.calendar-card .month-title.picker-open { background-color: #242424; }
 .calendar-card .month-arrow { font-size: 23px; }
 .calendar-card .weekday { color: #a4a4a4; font-weight: 600; }
 .calendar-card .today { color: #a4a4a4; font-size: 14px; }
@@ -1144,11 +1151,6 @@ window.archbord-calendar { background-color: transparent; }
     background-color: #ff474b;
     color: #171717;
     font-weight: 700;
-}
-popover.calendar-picker {
-    background-color: #202020;
-    border-color: #444444;
-    color: #f5f5f5;
 }
 """
 
@@ -1160,7 +1162,13 @@ class MonthView:
 
     @property
     def heading(self):
+        if self.picker_year is not None:
+            return str(self.picker_year)
         return f"{MONTHS[self.month - 1]} {self.year}"
+
+    @property
+    def highlighted_month(self):
+        return self.month if self.picker_year == self.year else None
 
     @property
     def weeks(self):
@@ -1173,14 +1181,25 @@ class MonthView:
         self.month = month
 
     def shift(self, direction):
+        if self.picker_year is not None:
+            self.picker_year = max(1, min(self.picker_year + direction, date.max.year))
+            return
         index = (self.year - 1) * 12 + self.month - 1 + direction
         year, month = divmod(max(0, min(index, date.max.year * 12 - 1)), 12)
         self.show_month(year + 1, month + 1)
+
+    def toggle_picker(self):
+        self.picker_year = self.year if self.picker_year is None else None
+
+    def choose_month(self, month):
+        self.show_month(self.picker_year, month)
+        self.picker_year = None
 
     def select(self, day):
         self.selected = date(self.year, self.month, day)
 
     def go_to_today(self):
+        self.picker_year = None
         self.show_month(self.today.year, self.today.month)
         self.selected = self.today
 
@@ -1228,12 +1247,33 @@ def build_window(app, Gtk, Gdk, layer_shell):
     window.add(card)
 
     grid = Gtk.Grid(column_homogeneous=True, column_spacing=5, row_spacing=3)
+    grid.set_size_request(296, -1)
     title = style(Gtk.Button(), "month-title")
 
     def redraw():
-        title.set_label(f"{model.heading}  ⌄")
+        selecting_month = model.picker_year is not None
+        title.set_label(f"{model.heading}  {'⌃' if selecting_month else '⌄'}")
+        if selecting_month:
+            title.get_style_context().add_class("picker-open")
+        else:
+            title.get_style_context().remove_class("picker-open")
         for child in grid.get_children():
             grid.remove(child)
+        if selecting_month:
+            for index, name in enumerate(MONTH_LABELS):
+                button = Gtk.Button(label=name)
+                button.set_size_request(94, 43)
+                button.get_accessible().set_name(f"{MONTHS[index]} {model.picker_year}")
+                if index + 1 == model.highlighted_month:
+                    style(button, "selected")
+                button.connect("clicked", choose_month, index + 1)
+                row, column = divmod(index, 3)
+                grid.attach(button, column, row, 1, 1)
+        else:
+            draw_days()
+        grid.show_all()
+
+    def draw_days():
         for column, weekday in enumerate(WEEKDAYS):
             label = style(Gtk.Label(label=weekday), "weekday")
             label.set_size_request(38, 31)
@@ -1252,10 +1292,17 @@ def build_window(app, Gtk, Gdk, layer_shell):
                     style(button, "selected")
                 button.connect("clicked", choose_day, day)
                 grid.attach(button, column, row, 1, 1)
-        grid.show_all()
 
     def choose_day(_button, day):
         model.select(day)
+        redraw()
+
+    def choose_month(_button, month):
+        model.choose_month(month)
+        redraw()
+
+    def toggle_picker(_button):
+        model.toggle_picker()
         redraw()
 
     def shift(_button, direction):
@@ -1271,38 +1318,12 @@ def build_window(app, Gtk, Gdk, layer_shell):
     following.set_size_request(36, 36)
     previous.connect("clicked", shift, -1)
     following.connect("clicked", shift, 1)
+    title.connect("clicked", toggle_picker)
     header.pack_start(previous, False, False, 0)
     header.pack_start(title, True, True, 0)
     header.pack_end(following, False, False, 0)
     card.pack_start(header, False, False, 0)
     card.pack_start(grid, False, False, 0)
-
-    picker = style(Gtk.Popover.new(title), "calendar-picker")
-    picker_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8, margin=10)
-    picker.add(picker_box)
-    month_list = Gtk.ComboBoxText()
-    for month in MONTHS:
-        month_list.append_text(month)
-    year_field = Gtk.SpinButton.new_with_range(1, date.max.year, 1)
-    year_field.set_numeric(True)
-    year_field.get_accessible().set_name("Год")
-    apply = Gtk.Button(label="Показать")
-    for child in (month_list, year_field, apply):
-        picker_box.pack_start(child, False, False, 0)
-    picker_box.show_all()
-
-    def reset_picker(_picker):
-        month_list.set_active(model.month - 1)
-        year_field.set_value(model.year)
-
-    def show_chosen_month(_button):
-        model.show_month(year_field.get_value_as_int(), month_list.get_active() + 1)
-        redraw()
-        picker.popdown()
-
-    picker.connect("show", reset_picker)
-    title.connect("clicked", lambda _button: picker.popup())
-    apply.connect("clicked", show_chosen_month)
 
     today = style(Gtk.Button(label="Сегодня", halign=Gtk.Align.CENTER), "today")
     today.set_size_request(110, 30)
@@ -1373,7 +1394,7 @@ ARCHBORD_CALENDAR
     muted: #adadad;
     accent: #ff5c5c;
 
-    font: "JetBrainsMono Nerd Font 12";
+    font: "Inter 12";
     background-color: transparent;
     text-color: @ink;
     margin: 0;
@@ -1468,7 +1489,7 @@ RASI
     horizontal_padding = 14
     frame_width = 1
     corner_radius = 14
-    font = JetBrainsMono Nerd Font 10
+    font = Inter 10
     format = "<b>%s</b>\n%b"
     icon_theme = breeze-dark
     enable_recursive_icon_lookup = true

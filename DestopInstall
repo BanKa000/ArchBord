@@ -783,9 +783,9 @@ tooltip label { color: @text; padding: 2px 3px; }
     padding: 0 2px;
 }
 
-#cpu, #memory, #battery { min-width: 43px; }
-#pulseaudio { min-width: 46px; }
-#network { min-width: 20px; }
+#cpu, #memory, #battery { min-width: 47px; }
+#pulseaudio { min-width: 50px; }
+#network { min-width: 23px; }
 #language { min-width: 23px; font-weight: 600; }
 
 #custom-hotkeys-apps, #custom-hotkeys-windows,
@@ -810,7 +810,7 @@ tooltip label { color: @text; padding: 2px 3px; }
 #tray {
     border-left: 1px solid @edge;
     padding-left: 8px;
-    margin: 7px 0;
+    margin: 6px 0;
 }
 
 #tray widget > image { opacity: 0.72; }
@@ -905,19 +905,19 @@ CSS
         "on-click": "~/.config/waybar/scripts/calendar-popup.py"
     },
     "cpu": {
-        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 9'></span> {usage}%",
+        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 12'></span> {usage}%",
         "align": 0.0,
         "interval": 3
     },
     "memory": {
-        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>󰍛</span> {percentage}%",
+        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 12'>󰍛</span> {percentage}%",
         "align": 0.0,
         "interval": 5,
         "tooltip-format": "{used:0.1f} / {total:0.1f} GiB"
     },
     "pulseaudio": {
-        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>{icon}</span> {volume}%",
-        "format-muted": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>󰖁</span>",
+        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 12'>{icon}</span> {volume}%",
+        "format-muted": "<span font_desc='JetBrainsMono Nerd Font Mono 12'>󰖁</span>",
         "align": 0.0,
         "scroll-step": 5,
         "on-click": "pavucontrol",
@@ -931,11 +931,11 @@ CSS
         "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
     },
     "network": {
-        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>󰈀</span>",
-        "format-wifi": "<span font_desc='JetBrainsMono Nerd Font Mono 9'></span>",
-        "format-ethernet": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>󰈀</span>",
-        "format-linked": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>󰈀</span>",
-        "format-disconnected": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>󰤭</span>",
+        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 12'>󰈀</span>",
+        "format-wifi": "<span font_desc='JetBrainsMono Nerd Font Mono 12'></span>",
+        "format-ethernet": "<span font_desc='JetBrainsMono Nerd Font Mono 12'>󰈀</span>",
+        "format-linked": "<span font_desc='JetBrainsMono Nerd Font Mono 12'>󰈀</span>",
+        "format-disconnected": "<span font_desc='JetBrainsMono Nerd Font Mono 12'>󰤭</span>",
         "tooltip-format": "{ifname} {ipaddr}  ↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
         "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ifname} {ipaddr}  ↓{bandwidthDownBytes} ↑{bandwidthUpBytes}",
         "tooltip-format-disconnected": "Сеть отключена",
@@ -948,9 +948,9 @@ CSS
         "align": 0.5
     },
     "battery": {
-        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 9'>{icon}</span> {capacity}%",
-        "format-charging": "<span font_desc='JetBrainsMono Nerd Font Mono 9'></span> {capacity}%",
-        "format-full": "<span font_desc='JetBrainsMono Nerd Font Mono 9'></span> {capacity}%",
+        "format": "<span font_desc='JetBrainsMono Nerd Font Mono 12'>{icon}</span> {capacity}%",
+        "format-charging": "<span font_desc='JetBrainsMono Nerd Font Mono 12'></span> {capacity}%",
+        "format-full": "<span font_desc='JetBrainsMono Nerd Font Mono 12'></span> {capacity}%",
         "align": 0.0,
         "states": {
             "warning": 25,
@@ -965,7 +965,7 @@ CSS
         ]
     },
     "tray": {
-        "icon-size": 13,
+        "icon-size": 17,
         "spacing": 5,
         "show-passive-items": false,
         "tooltip": true

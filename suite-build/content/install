@@ -3,6 +3,25 @@ set -euo pipefail
 options=(--deps)
 if [[ ${1:-} == --skip-packages ]]; then options=(); shift; fi
 if (( $# )); then echo 'Доступные параметры: --skip-packages, --help' >&2; exit 2; fi
+(( EUID != 0 )) || { echo 'Запусти установщик от обычного пользователя.' >&2; exit 1; }
+config="${XDG_CONFIG_HOME:-$HOME/.config}"
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+if [[ ! -e "$config/hypr/hyprland.lua" && ! -e "$config/hypr/hyprland.conf" ]]; then
+    if (( ${#options[@]} )); then
+        sudo pacman -S --needed hyprland waybar swaybg kitty rofi firefox thunar ttf-jetbrains-mono-nerd gtk-layer-shell gtk3 python-gobject python-cairo
+    fi
+    # Write the compositor config last so an interrupted bootstrap can be retried.
+    for file in waybar/config.jsonc waybar/style.css waybar/scripts/{hotkeys,calendar-popup}.py rofi/archbord.rasi; do
+        if [[ ! -e "$config/$file" ]]; then
+            mode=644
+            if [[ "$file" == *.py ]]; then mode=755; fi
+            install -Dm"$mode" "desktop/$file" "$config/$file"
+        fi
+    done
+    install -Dm644 desktop/wallpaper.png "$data/archbord/wallpaper.png"
+    install -Dm644 desktop/hyprland.lua "$config/hypr/hyprland.lua"
+    echo 'Рабочий стол установлен. После завершения запусти start-hyprland из TTY.'
+fi
 bash ./dashboard/install.sh "${options[@]}"
 # A previous release registered this per-user launcher in the display manager.
 # Existing saved session selections should now open the user's normal desktop.

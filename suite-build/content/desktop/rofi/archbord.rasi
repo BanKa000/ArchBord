@@ -1,0 +1,87 @@
+* {
+    surface: #121212;
+    field: #202020;
+    edge: #383838;
+    ink: #f5f5f5;
+    muted: #adadad;
+    accent: #ff5c5c;
+
+    font: "Inter 12";
+    background-color: transparent;
+    text-color: @ink;
+    margin: 0;
+    padding: 0;
+    spacing: 0;
+}
+
+window {
+    width: 520px;
+    location: center;
+    background-color: @surface;
+    border: 1px;
+    border-color: @edge;
+    border-radius: 22px;
+}
+
+mainbox {
+    padding: 16px;
+    spacing: 12px;
+    children: [ inputbar, listview ];
+}
+
+inputbar {
+    padding: 11px 14px;
+    spacing: 10px;
+    background-color: @field;
+    border: 1px;
+    border-color: @edge;
+    border-radius: 12px;
+    children: [ prompt, entry ];
+}
+
+prompt { text-color: @accent; }
+
+entry {
+    placeholder: "Поиск…";
+    placeholder-color: @muted;
+    cursor: text;
+}
+
+listview {
+    lines: 7;
+    columns: 1;
+    spacing: 4px;
+    fixed-height: false;
+    scrollbar: false;
+    cycle: true;
+}
+
+element {
+    padding: 8px 12px;
+    spacing: 10px;
+    border-radius: 10px;
+}
+
+element selected.normal {
+    background-color: @ink;
+    text-color: @surface;
+}
+
+element selected.active {
+    background-color: @accent;
+    text-color: @surface;
+}
+
+element selected.urgent {
+    background-color: @accent;
+    text-color: @surface;
+}
+
+element-icon { size: 22px; text-color: inherit; }
+element-text { text-color: inherit; vertical-align: 0.5; }
+
+message {
+    padding: 8px 12px;
+    background-color: @field;
+    border-radius: 10px;
+}

@@ -2,9 +2,9 @@
 set -euo pipefail
 if [[ "${1:-}" == "--help" ]]; then
  cat <<'HELP'
-ArchBord — дашборд для уже настроенного Hyprland.
-bash install-arch-studio.sh                 Интеграция в существующий рабочий стол
-bash install-arch-studio.sh --skip-packages Использовать установленные зависимости GTK
+ArchBord — рабочий стол Hyprland и дашборд.
+bash install-arch-studio.sh                 Установить на чистый Arch или обновить дашборд в настроенном Hyprland
+bash install-arch-studio.sh --skip-packages Использовать уже установленные пакеты
 HELP
  exit 0
 fi

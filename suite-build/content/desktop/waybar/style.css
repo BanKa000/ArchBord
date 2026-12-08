@@ -1,0 +1,126 @@
+/* ArchBord */
+@define-color surface rgba(18, 18, 18, 0.96);
+@define-color edge #343434;
+@define-color text #f5f5f5;
+@define-color muted #b5b5b5;
+@define-color accent #ff5c5c;
+
+* {
+    font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
+    font-size: 12px;
+    min-height: 0;
+    border: 0;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+window#waybar {
+    background: transparent;
+    color: @text;
+}
+
+tooltip {
+    background: @surface;
+    border: 1px solid @edge;
+    border-radius: 12px;
+}
+
+tooltip label { color: @text; padding: 2px 3px; }
+
+#workspaces, #clock, .modules-right {
+    background: @surface;
+    border: 1px solid @edge;
+    border-radius: 999px;
+    padding: 0 9px;
+}
+
+#workspaces { padding: 0 8px; }
+
+.modules-right {
+    color: #d3d3d3;
+    font-feature-settings: "tnum";
+    padding: 0 9px;
+}
+
+#cpu, #memory, #pulseaudio, #network, #language, #battery {
+    padding: 0 2px;
+}
+
+#cpu, #memory, #battery { min-width: 47px; }
+#pulseaudio { min-width: 50px; }
+#network { min-width: 23px; }
+#language { min-width: 23px; font-weight: 600; }
+
+#custom-hotkeys-apps, #custom-hotkeys-windows,
+#custom-hotkeys-system, #custom-hotkeys-other {
+    background: @surface;
+    border: 1px solid @edge;
+    border-radius: 999px;
+    color: @muted;
+    font-size: 13px;
+    min-width: 22px;
+    padding: 0 3px;
+    margin: 4px 0;
+}
+
+#custom-hotkeys-apps:hover, #custom-hotkeys-windows:hover,
+#custom-hotkeys-system:hover, #custom-hotkeys-other:hover {
+    background: #282828;
+    color: @text;
+    border-color: #555555;
+}
+
+#tray {
+    border-left: 1px solid @edge;
+    padding-left: 8px;
+    margin: 6px 0;
+}
+
+#tray widget > image { opacity: 0.72; }
+#tray widget:hover > image, #tray > .needs-attention > image { opacity: 1; }
+#tray > .needs-attention { box-shadow: inset 0 -2px @accent; }
+
+#tray menu {
+    background: #151515;
+    color: @text;
+    border: 1px solid @edge;
+    border-radius: 10px;
+    padding: 4px;
+}
+
+#tray menuitem { border-radius: 6px; padding: 5px 8px; }
+#tray menuitem:hover { background: #292929; }
+
+#workspaces button {
+    background: transparent;
+    border-radius: 6px;
+    min-width: 16px;
+    font-size: 10px;
+    color: @muted;
+    padding: 0;
+    margin: 4px 1px;
+}
+
+#workspaces button label { font-size: 10px; padding: 0; }
+#workspaces button.empty { color: #777777; }
+#workspaces button:hover { background: #282828; }
+#workspaces button.active, #workspaces button.urgent { color: @accent; }
+
+#clock {
+    min-width: 52px;
+    font-weight: 700;
+    font-size: 16px;
+    font-feature-settings: "tnum";
+    padding: 0 18px;
+}
+
+#cpu, #memory, #pulseaudio.muted {
+    color: @muted;
+}
+
+#battery.charging { color: @text; }
+
+#network.disconnected, #battery.warning:not(.charging),
+#battery.critical:not(.charging) {
+    color: @accent;
+}

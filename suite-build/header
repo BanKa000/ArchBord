@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "${1:-}" == "--help" ]]; then
+ cat <<'HELP'
+Arch Studio — рабочий стол Hyprland и нативный дашборд.
+bash install-arch-studio.sh             Установить и добавить сеанс в меню входа
+bash install-arch-studio.sh --sddm      Также установить SDDM и тему входа с паролем
+--user-only       Открывать сеанс из TTY, без установки пункта в меню входа
+--skip-packages   Пропустить pacman, если зависимости уже установлены
+HELP
+ exit 0
+fi
+payload=$(mktemp -d)
+trap 'rm -rf -- "$payload"' EXIT
+base64 -d > "$payload/package.tar.gz" <<'ARCH_STUDIO_PAYLOAD'

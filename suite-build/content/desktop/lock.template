@@ -1,0 +1,28 @@
+background {
+    monitor =
+    path = @WALL@
+    blur_passes = 3
+    brightness = 0.32
+}
+label {
+    text = $TIME
+    font_family = Doto
+    font_size = 82
+    color = rgb(f5f3f0)
+    position = 0, 80
+    halign = center
+    valign = center
+}
+input-field {
+    monitor =
+    size = 240, 46
+    outline_thickness = 1
+    outer_color = rgb(797675)
+    inner_color = rgb(19191a)
+    font_color = rgb(f5f3f0)
+    placeholder_text = Пароль
+    fail_text = Проверь пароль
+    position = 0, -30
+    halign = center
+    valign = center
+}

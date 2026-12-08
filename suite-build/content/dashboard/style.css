@@ -1,0 +1,48 @@
+window.arch-dashboard, dialog.arch-dashboard {
+  color: #f2f0f8;
+  background-color: #111119;
+  font-family: "Inter", "Sans";
+  font-size: 13px;
+}
+.arch-dashboard label { color: #f2f0f8; }
+.arch-dashboard .title { font-size: 34px; font-weight: 600; }
+.arch-dashboard .section-title { font-size: 16px; font-weight: 600; }
+.arch-dashboard .metric-value { font-family: monospace; font-size: 28px; font-weight: 600; }
+.arch-dashboard .muted { color: #aaa9be; }
+.arch-dashboard .source { color: #b7c1ff; }
+.arch-dashboard .success { color: #83d9bb; }
+.arch-dashboard .danger { color: #ff858a; }
+.arch-dashboard .warning { color: #e6be8f; }
+.arch-dashboard .card, .arch-dashboard .topbar {
+  background-image: linear-gradient(142deg, rgba(91,103,145,.24), rgba(32,32,49,.68) 63%, rgba(19,22,32,.92));
+  border: 1px solid rgba(220,221,255,.16);
+  border-radius: 15px;
+  box-shadow: inset 0 1px rgba(238,238,255,.08);
+  padding: 13px;
+}
+.arch-dashboard .topbar { border-radius: 25px; padding: 5px 8px; }
+.arch-dashboard button, .arch-dashboard entry, .arch-dashboard combobox button {
+  color: #f2f0f8;
+  background: #1d2030;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 8px;
+  box-shadow: none;
+  padding: 5px 9px;
+}
+.arch-dashboard button:disabled { color: #818091; background: #181823; }
+.arch-dashboard button:hover, .arch-dashboard button.selected { background: #343951; }
+.arch-dashboard button.nav { border-radius: 16px; }
+.arch-dashboard button.primary { color: #151728; background: #b5c3ff; border-color: #d3dcff; }
+.arch-dashboard button.primary:disabled { color: #9092a8; background: #34384c; border-color: #626582; }
+.arch-dashboard button.primary:hover:not(:disabled) { background: #c9d3ff; }
+.arch-dashboard button.row { padding: 7px; background: rgba(15,16,24,.52); }
+.arch-dashboard button.row:hover { background: #303348; }
+.arch-dashboard .alert { border: 1px solid #a34a55; background: #40212c; border-radius: 10px; padding: 9px; }
+.arch-dashboard textview, .arch-dashboard textview text, .arch-dashboard treeview,
+.arch-dashboard calendar, .arch-dashboard list { color: #eeeef7; background-color: #151622; }
+.arch-dashboard treeview:selected, .arch-dashboard calendar:selected { color: #fff; background-color: #39466a; }
+.arch-dashboard progressbar trough { background-color: #11121b; border-color: transparent; }
+.arch-dashboard progressbar progress { background-color: #a4b4fd; background-image: none; border-color: transparent; }
+.arch-dashboard link, .arch-dashboard linkbutton { color: #b8c2ff; }
+
+.arch-dashboard scrolledwindow, .arch-dashboard viewport { background-color: transparent; }

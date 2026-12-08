@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+export ARCH_SUITE="${XDG_DATA_HOME:-$HOME/.local/share}/arch-suite"
+export PATH="$HOME/.local/bin:$PATH"
+export XDG_CURRENT_DESKTOP=Hyprland
+exec start-hyprland -- --config "$ARCH_SUITE/profile.lua"

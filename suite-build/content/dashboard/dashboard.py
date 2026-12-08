@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Native Wayland dashboard using GTK and Cairo."""
 import datetime as dt
+import json
 import math
 import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -177,6 +179,7 @@ class Dashboard(Gtk.Application):
             self.nav[name] = append(top, button(title, lambda key=name: self.switch(key), "nav"))
         spacer = append(top, row(), True)
         spacer.set_can_focus(False)
+        append(top, button("Клавиши", self.shortcuts))
         append(top, button("Поиск  Ctrl+K", self.search))
         self.clock = append(top, label("", "muted"))
         self.clock.set_margin_start(9)
@@ -908,6 +911,31 @@ class Dashboard(Gtk.Application):
         self.chart.queue_draw()
         self.entries=[("Диск",self.disk_caption.get_text()+"\n"+self.disk_bar.get_text())]
         return True
+
+    def shortcuts(self):
+        lines = ["Ctrl+K   Поиск в дашборде", "Ctrl+Q   Закрыть дашборд"]
+        try:
+            result = subprocess.run(["hyprctl", "-j", "binds"], capture_output=True,
+                                    text=True, timeout=2, check=True)
+            modifiers = [(1, "Shift"), (4, "Ctrl"), (8, "Alt"), (64, "Super")]
+            for binding in json.loads(result.stdout):
+                keys = [name for mask, name in modifiers if binding["modmask"] & mask]
+                key = binding.get("key") or str(binding.get("keycode") or "")
+                keys.append(key)
+                action = binding.get("description") or " ".join(filter(None, (
+                    binding.get("dispatcher"), binding.get("arg"))))
+                lines.append("+".join(filter(None, keys)) + "   " + action)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+            lines.append("Системные сочетания доступны внутри Hyprland.")
+        dialog = Gtk.Dialog(title="Горячие клавиши", transient_for=self.window, modal=True)
+        dialog.set_default_size(620, 420)
+        dialog.add_button("Закрыть", Gtk.ResponseType.CLOSE)
+        content = label("\n".join(lines), wrap=True)
+        content.set_selectable(True)
+        dialog.get_content_area().pack_start(scroll(content), True, True, 8)
+        dialog.show_all()
+        dialog.run()
+        dialog.destroy()
 
     def info(self,title,body):
         dialog=Gtk.MessageDialog(transient_for=self.window,modal=True,buttons=Gtk.ButtonsType.CLOSE,text=title)

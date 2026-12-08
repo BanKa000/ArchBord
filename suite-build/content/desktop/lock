@@ -1,2 +1,0 @@
-#!/bin/sh
-exec hyprlock -c "$ARCH_SUITE/lock.conf"

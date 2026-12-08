@@ -1,62 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
-user_only=0
-skip=0
-greeter=0
-for opt in "$@"; do
- case "$opt" in
- --user-only) user_only=1;;
- --skip-packages) skip=1;;
- --sddm) greeter=1;;
- *) echo "Неизвестный параметр: $opt" >&2; exit 2;;
- esac
-done
-(( EUID != 0 )) || { echo "Запусти от обычного пользователя." >&2; exit 1; }
-(( !user_only || !greeter )) || { echo "--sddm требует системной установки" >&2; exit 1; }
-if (( !skip )); then
- command -v pacman >/dev/null || { echo "Нужен Arch Linux с pacman." >&2; exit 1; }
- pkgs=(hyprland hypridle hyprlock swaybg waybar gtk-layer-shell gtk3 python-gobject python-cairo foot firefox thunar wofi networkmanager bluez bluez-utils iputils git ttf-dejavu)
- if (( greeter )); then pkgs+=(sddm qt6-declarative); fi
- sudo pacman -S --needed "${pkgs[@]}"
+options=(--deps)
+if [[ ${1:-} == --skip-packages ]]; then options=(); shift; fi
+if (( $# )); then echo 'Доступные параметры: --skip-packages, --help' >&2; exit 2; fi
+bash ./dashboard/install.sh "${options[@]}"
+# A previous release registered this per-user launcher in the display manager.
+# Existing saved session selections should now open the user's normal desktop.
+old_launcher="${ARCH_DASHBOARD_BIN_DIR:-$HOME/.local/bin}/arch-studio-session"
+if [[ -f "$old_launcher" && ! -L "$old_launcher" ]] &&
+   [[ $(sha256sum < "$old_launcher") == 4f9a67cccd51a4955184c09b241d007c9d9b7c7ea1108a862a855866feaebc6f* ]]; then
+    replacement=$(mktemp "${old_launcher}.XXXXXX")
+    printf '%s\n' '#!/bin/sh' 'exec start-hyprland' > "$replacement"
+    chmod 755 "$replacement"
+    mv -f -- "$replacement" "$old_launcher"
 fi
-data="${XDG_DATA_HOME:-$HOME/.local/share}"
-root="$data/arch-suite"
-bin="${ARCH_DASHBOARD_BIN_DIR:-$HOME/.local/bin}"
-install -d "$root" "$data/fonts/arch-suite" "$bin"
-ARCH_DASHBOARD_BIN_DIR="$bin" ./dashboard/install.sh --no-hyprland
-install -m 644 desktop/* "$root/"
-chmod 755 "$root/session" "$root/lock"
-install -m 644 desktop/Doto.ttf desktop/OFL.txt "$data/fonts/arch-suite/"
-/usr/bin/python3 configure.py "$root"
-install -m 755 desktop/session "$bin/arch-studio-session"
-if (( !user_only )); then
- cat > arch-studio-session <<'EOF'
-#!/bin/sh
-exec "$HOME/.local/bin/arch-studio-session"
-EOF
- cat > arch-studio.desktop <<'EOF'
-[Desktop Entry]
-Name=Arch Studio
-Comment=Hyprland с рабочим столом и дашбордом
-Exec=/usr/local/bin/arch-studio-session
-Type=Application
-DesktopNames=Hyprland
-EOF
- sudo install -Dm755 arch-studio-session /usr/local/bin/arch-studio-session
- sudo install -Dm644 arch-studio.desktop /usr/share/wayland-sessions/arch-studio.desktop
- if (( greeter )); then
-  theme=/usr/share/sddm/themes/arch-studio
-  sudo install -d "$theme"
-  sudo install -m644 greeter/* desktop/wallpaper.png desktop/Doto.ttf desktop/OFL.txt "$theme/"
-  printf '[Theme]\nCurrent=arch-studio\n' > theme.conf
-  sudo install -Dm644 theme.conf /etc/sddm.conf.d/90-arch-studio.conf
-  manager=$(systemctl show display-manager.service -p Id --value 2>/dev/null || true)
-  if [[ ! -L /etc/systemd/system/display-manager.service || "$manager" == sddm.service ]]; then
-   sudo systemctl enable sddm.service
-   echo 'SDDM включён для графической загрузки. Текущий сеанс продолжает работать.'
-  else
-   echo 'Тема SDDM установлена. Сохраняется действующий менеджер входа.'
-  fi
- fi
-fi
-echo 'Готово. Выбери Arch Studio при входе или запусти ~/.local/bin/arch-studio-session из TTY.'

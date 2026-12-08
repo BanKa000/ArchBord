@@ -2,11 +2,9 @@
 set -euo pipefail
 if [[ "${1:-}" == "--help" ]]; then
  cat <<'HELP'
-Arch Studio — рабочий стол Hyprland и нативный дашборд.
-bash install-arch-studio.sh             Установить и добавить сеанс в меню входа
-bash install-arch-studio.sh --sddm      Также установить SDDM и тему входа с паролем
---user-only       Открывать сеанс из TTY, без установки пункта в меню входа
---skip-packages   Пропустить pacman, если зависимости уже установлены
+ArchBord — дашборд для уже настроенного Hyprland.
+bash install-arch-studio.sh                 Интеграция в существующий рабочий стол
+bash install-arch-studio.sh --skip-packages Использовать установленные зависимости GTK
 HELP
  exit 0
 fi

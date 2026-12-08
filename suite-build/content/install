@@ -1,26 +1,60 @@
 #!/usr/bin/env bash
 set -euo pipefail
 options=(--deps)
-if [[ ${1:-} == --skip-packages ]]; then options=(); shift; fi
-if (( $# )); then echo 'Доступные параметры: --skip-packages, --help' >&2; exit 2; fi
+apply_desktop=0
+for flag in "$@"; do
+    case "$flag" in
+        --desktop) apply_desktop=1 ;;
+        --skip-packages) options=() ;;
+        *) echo "Неизвестный параметр: $flag" >&2; exit 2 ;;
+    esac
+done
 (( EUID != 0 )) || { echo 'Запусти установщик от обычного пользователя.' >&2; exit 1; }
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
-if [[ ! -e "$config/hypr/hyprland.lua" && ! -e "$config/hypr/hyprland.conf" ]]; then
+if (( apply_desktop )) || [[ ! -e "$config/hypr/hyprland.lua" && ! -e "$config/hypr/hyprland.conf" ]]; then
     if (( ${#options[@]} )); then
         sudo pacman -S --needed hyprland waybar swaybg kitty rofi firefox thunar ttf-jetbrains-mono-nerd gtk-layer-shell gtk3 python-gobject python-cairo
     fi
-    # Write the compositor config last so an interrupted bootstrap can be retried.
-    for file in waybar/config.jsonc waybar/style.css waybar/scripts/{hotkeys,calendar-popup}.py rofi/archbord.rasi; do
-        if [[ ! -e "$config/$file" ]]; then
+    files=(waybar/config.jsonc waybar/style.css waybar/scripts/{hotkeys,calendar-popup}.py rofi/archbord.rasi)
+    if (( apply_desktop )); then
+        state="${XDG_STATE_HOME:-$HOME/.local/state}/archbord/backups"
+        mkdir -p "$state"
+        backup=$(mktemp -d "$state/desktop-XXXXXXXX")
+        echo "Резервная копия: $backup"
+        for file in "${files[@]}" hypr/hyprland.{lua,conf}; do
+            if [[ -e "$config/$file" || -L "$config/$file" ]]; then
+                [[ ! -d "$config/$file" ]] || { echo "Ожидался файл: $config/$file" >&2; exit 1; }
+                mkdir -p "$backup/config/$(dirname "$file")"
+                cp -a -- "$config/$file" "$backup/config/$file"
+            fi
+        done
+        if [[ -e "$data/archbord/wallpaper.png" || -L "$data/archbord/wallpaper.png" ]]; then
+            cp -a -- "$data/archbord/wallpaper.png" "$backup/wallpaper.png"
+        fi
+    fi
+    put_file() {
+        local source=$1 target=$2 mode=$3 temp
+        mkdir -p -- "$(dirname "$target")"
+        temp=$(mktemp "${target}.XXXXXXXX")
+        install -m"$mode" "$source" "$temp"
+        mv -fT -- "$temp" "$target"
+    }
+    for file in "${files[@]}"; do
+        if (( apply_desktop )) || [[ ! -e "$config/$file" ]]; then
             mode=644
             if [[ "$file" == *.py ]]; then mode=755; fi
-            install -Dm"$mode" "desktop/$file" "$config/$file"
+            put_file "desktop/$file" "$config/$file" "$mode"
         fi
     done
-    install -Dm644 desktop/wallpaper.png "$data/archbord/wallpaper.png"
-    install -Dm644 desktop/hyprland.lua "$config/hypr/hyprland.lua"
-    echo 'Рабочий стол установлен. После завершения запусти start-hyprland из TTY.'
+    put_file desktop/wallpaper.png "$data/archbord/wallpaper.png" 644
+    put_file desktop/hyprland.lua "$config/hypr/hyprland.lua" 644
+    if (( apply_desktop )) && [[ -e "$backup/config/hypr/hyprland.conf" || -L "$backup/config/hypr/hyprland.conf" ]]; then
+        rm -- "$config/hypr/hyprland.conf"
+    fi
+    echo 'Установлен рабочий стол ArchBord. Для применения войди в Hyprland заново.'
+else
+    echo 'Найден конфиг Hyprland: обновляем дашборд. Чтобы применить обои и панель ArchBord, используй --desktop.'
 fi
 bash ./dashboard/install.sh "${options[@]}"
 # A previous release registered this per-user launcher in the display manager.

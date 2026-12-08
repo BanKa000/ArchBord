@@ -4,6 +4,7 @@ if [[ "${1:-}" == "--help" ]]; then
  cat <<'HELP'
 ArchBord — рабочий стол Hyprland и дашборд.
 bash install-arch-studio.sh                 Установить на чистый Arch или обновить дашборд в настроенном Hyprland
+bash install-arch-studio.sh --desktop       Применить рабочий стол поверх текущего с резервной копией
 bash install-arch-studio.sh --skip-packages Использовать уже установленные пакеты
 HELP
  exit 0

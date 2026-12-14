@@ -1,0 +1,13 @@
+configuration {
+    modes: "drun,window,run,ssh";
+    sidebar-mode: true;
+    show-icons: true;
+    icon-theme: "breeze-dark";
+    drun-display-format: "{name} [  <span size='small' foreground='#9fb5c8'>{generic}</span>]";
+    display-drun: "Приложения";
+    display-run: "Команды";
+    display-window: "Окна";
+    display-ssh: "SSH";
+}
+
+@theme "sever"

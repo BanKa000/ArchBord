@@ -1,0 +1,169 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 40,
+  "spacing": 0,
+
+  "modules-left": [
+    "custom/launcher",
+    "hyprland/workspaces"
+  ],
+  "modules-center": [
+    "clock"
+  ],
+  "modules-right": [
+    "cpu",
+    "memory",
+    "battery",
+    "network",
+    "pulseaudio",
+    "hyprland/language",
+    "group/tray-overflow",
+    "custom/notifications"
+  ],
+
+  "group/tray-overflow": {
+    "orientation": "horizontal",
+    "drawer": {
+      "click-to-reveal": true,
+      "transition-left-to-right": false,
+      "transition-duration": 160,
+      "empty-if-drawer-empty": true
+    },
+    "modules": ["custom/tray-toggle", "tray"]
+  },
+
+  "custom/tray-toggle": {
+    "format": "",
+    "tooltip-format": "Скрытые значки",
+    "cursor": "pointer"
+  },
+
+  "custom/launcher": {
+    "format": "",
+    "tooltip-format": "Поиск приложений  ·  Super + R",
+    "on-click": "rofi -show drun",
+    "cursor": "pointer"
+  },
+
+  "hyprland/workspaces": {
+    "format": "{name}",
+    "on-click": "activate",
+    "all-outputs": true,
+    "sort-by-number": true,
+    "persistent-workspaces": { "*": 5 }
+  },
+
+  "clock": {
+    "locale": "ru_RU.UTF-8",
+    "format": "<span color='#80e6d1'>󰃭</span>  {0:L%a, %e %b}   <span color='#52677c'>│</span>   <b>{0:%H:%M}</b>",
+    "tooltip-format": "<tt>{calendar}</tt>",
+    "calendar": {
+      "mode": "month",
+      "first-day-of-week": 1,
+      "on-scroll": 1,
+      "format": {
+        "months": "<span color='#eef7ff'><b>{}</b></span>",
+        "weekdays": "<span color='#99b8d7'>{}</span>",
+        "days": "<span color='#c9d8e9'>{}</span>",
+        "today": "<span color='#80e6d1'><b><u>{}</u></b></span>"
+      }
+    },
+    "actions": {
+      "on-scroll-up": "shift_up",
+      "on-scroll-down": "shift_down"
+    }
+  },
+
+  "cpu": {
+    "interval": 2,
+    "format": "<span color='#89dfd1'></span>  {usage}%",
+    "tooltip": true,
+    "on-click": "kitty -e htop"
+  },
+
+  "memory": {
+    "interval": 5,
+    "format": "<span color='#a9c7ff'></span>  {percentage}%",
+    "tooltip-format": "RAM: {used:0.1f}G / {total:0.1f}G ({percentage}%)\nSwap: {swapUsed:0.1f}G / {swapTotal:0.1f}G",
+    "on-click": "kitty -e htop"
+  },
+
+  "battery": {
+    "interval": 10,
+    "format": "{icon} {capacity}%",
+    "format-charging": " {capacity}%",
+    "format-plugged": " {capacity}%",
+    "format-icons": ["", "", "", "", ""],
+    "tooltip-format": "Заряд батареи: {capacity}%",
+    "tooltip-format-charging": "Заряжается: {capacity}%",
+    "tooltip-format-discharging": "От батареи: {capacity}%",
+    "tooltip-format-plugged": "От сети: {capacity}%"
+  },
+
+  "network": {
+    "interval": 3,
+    "format-wifi": " {signalStrength}%",
+    "format-ethernet": "󰈀",
+    "format-linked": "󰈀",
+    "format-disconnected": "󰤭",
+    "tooltip-format": "{ifname}: {ipaddr}/{cidr}\nШлюз: {gwaddr}\n⬇ {bandwidthDownBytes}  ⬆ {bandwidthUpBytes}",
+    "tooltip-format-disconnected": "Сеть отключена",
+    "on-click": "nm-connection-editor"
+  },
+
+  "pulseaudio": {
+    "format": "{icon} {volume}%",
+    "format-muted": "󰝟",
+    "format-bluetooth": " {volume}%",
+    "format-icons": {
+      "headphone": "",
+      "hands-free": "",
+      "headset": "",
+      "phone": "",
+      "portable": "",
+      "car": "",
+      "default": ["", "", ""]
+    },
+    "scroll-step": 5,
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-click-right": "if command -v pavucontrol >/dev/null; then pavucontrol; else kitty --hold -e wpctl status; fi",
+    "tooltip-format": "{desc}  ·  {volume}%"
+  },
+
+  "hyprland/language": {
+    "format": "{}",
+    "format-en": "EN",
+    "format-ru": "RU",
+    "on-click": "hyprctl switchxkblayout all next"
+  },
+
+  "custom/notifications": {
+    "exec": "swaync-client -swb",
+    "return-type": "json",
+    "format": "{icon}",
+    "format-icons": {
+      "notification": "󰂚",
+      "none": "󰂜",
+      "dnd-notification": "󰂛",
+      "dnd-none": "󰪑",
+      "default": "󰂜"
+    },
+    "tooltip-format": "Уведомления: {}  ·  Super + N",
+    "on-click": "swaync-client -t -sw",
+    "on-click-right": "swaync-client -d -sw",
+    "exec-on-event": false,
+    "restart-interval": 3,
+    "cursor": "pointer"
+  },
+
+  "tray": {
+    "icon-size": 17,
+    "spacing": 4,
+    "show-passive-items": true,
+    "icons": {
+      "Happ": "happ-tray.svg",
+      "nm-applet": "nm-applet.svg"
+    }
+  }
+}

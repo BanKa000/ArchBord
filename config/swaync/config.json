@@ -1,0 +1,50 @@
+{
+  "$schema": "/etc/xdg/swaync/configSchema.json",
+  "positionX": "right",
+  "positionY": "top",
+  "layer": "overlay",
+  "control-center-margin-top": 10,
+  "control-center-margin-right": 10,
+  "control-center-width": 420,
+  "notification-window-width": 420,
+  "timeout": 5,
+  "timeout-low": 3,
+  "timeout-critical": 0,
+  "fit-to-screen": true,
+  "keyboard-shortcuts": true,
+  "image-visibility": "when-available",
+  "transition-time": 150,
+  "widgets": [
+    "title",
+    "dnd",
+    "notifications",
+    "mpris",
+    "volume",
+    "buttons-grid"
+  ],
+  "widget-config": {
+    "title": {
+      "text": "Уведомления",
+      "clear-all-button": true,
+      "button-text": "Очистить"
+    },
+    "dnd": {
+      "text": "Не беспокоить"
+    },
+    "volume": {
+      "label": ""
+    },
+    "mpris": {
+      "image-size": 72,
+      "image-radius": 10
+    },
+    "buttons-grid": {
+      "actions": [
+        { "label": "Wi-Fi", "command": "nm-connection-editor" },
+        { "label": "Звук", "command": "pavucontrol" },
+        { "label": "Блок", "command": "hyprlock" },
+        { "label": "Перезагрузка Hypr", "command": "hyprctl reload" }
+      ]
+    }
+  }
+}

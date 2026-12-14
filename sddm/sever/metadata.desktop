@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=Sever
+Description=Moonrise over an alpine lake
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=sever
+Theme-API=2.0
+QtVersion=6

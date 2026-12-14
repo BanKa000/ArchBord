@@ -1,0 +1,174 @@
+* {
+    ink: #0c1521;
+    panel: #131f2e;
+    line: #2a3c50;
+    text: #eff6fd;
+    hint: #9fb3c9;
+    mint: #80e6d1;
+
+    font: "Adwaita Sans 11";
+    background-color: transparent;
+    text-color: @text;
+    border-color: @line;
+}
+
+window {
+    location: center;
+    width: calc(580px min 94%);
+    background-color: @panel;
+    border: 1px;
+    border-color: #3a5267;
+    border-radius: 22px;
+}
+
+mainbox {
+    children: [ inputbar, mode-switcher, message, listview, keybar ];
+    padding: 16px;
+    spacing: 12px;
+}
+
+inputbar {
+    children: [ textbox-search, entry, case-indicator, num-filtered-rows, textbox-of, num-rows ];
+    background-color: @ink;
+    border: 1px;
+    border-radius: 13px;
+    padding: 15px 16px;
+    spacing: 5px;
+}
+
+textbox-search {
+    content: "";
+    font: "Symbols Nerd Font 14";
+    text-color: @mint;
+    expand: false;
+    vertical-align: 0.5;
+    margin: 0 9px 0 0;
+}
+
+entry {
+    font: "Adwaita Sans 13";
+    placeholder: "Поиск…";
+    placeholder-color: @hint;
+    vertical-align: 0.5;
+    cursor-color: @mint;
+}
+
+num-filtered-rows, num-rows, textbox-of, case-indicator {
+    expand: false;
+    vertical-align: 0.5;
+    font: "Adwaita Sans Medium 10";
+    text-color: @hint;
+}
+
+textbox-of { content: "из"; }
+num-filtered-rows { text-color: @mint; }
+
+mode-switcher {
+    spacing: 4px;
+    padding: 0 0 11px;
+    border: 0 0 1px;
+}
+
+button {
+    font: "Adwaita Sans SemiBold 10";
+    text-color: @hint;
+    padding: 8px 0;
+    border-radius: 9px;
+    cursor: pointer;
+    horizontal-align: 0.5;
+}
+
+button selected {
+    background-color: @mint;
+    text-color: @ink;
+}
+
+message {
+    background-color: @ink;
+    border-radius: 10px;
+    padding: 8px 12px;
+}
+
+listview {
+    lines: 7;
+    columns: 1;
+    spacing: 3px;
+    scrollbar: false;
+    fixed-height: false;
+    dynamic: false;
+}
+
+element {
+    children: [ element-icon, element-text, textbox-enter ];
+    padding: 9px 14px;
+    border-radius: 11px;
+    spacing: 14px;
+    cursor: pointer;
+}
+
+element normal.active, element alternate.active { text-color: @mint; }
+element normal.urgent, element alternate.urgent { text-color: #ffafa8; }
+element selected.normal, element selected.active, element selected.urgent {
+    background-color: #23434e;
+    text-color: #f1fffd;
+}
+
+element-icon {
+    size: 28px;
+    cursor: inherit;
+}
+
+element-text {
+    text-color: inherit;
+    highlight: bold #8cf6db;
+    cursor: inherit;
+    vertical-align: 0.5;
+}
+
+textbox-enter {
+    content: "󰌑";
+    font: "Symbols Nerd Font 14";
+    expand: false;
+    cursor: inherit;
+    vertical-align: 0.5;
+    text-color: transparent;
+}
+
+textbox-enter selected { text-color: @mint; }
+
+keybar {
+    orientation: horizontal;
+    children: [ textbox-arrows, textbox-move, textbox-return, textbox-open, textbox-esc, textbox-close ];
+    expand: false;
+    spacing: 7px;
+    padding: 13px 4px 0;
+    border: 1px 0 0;
+}
+
+textbox-arrows, textbox-return, textbox-esc {
+    expand: false;
+    font: "Adwaita Sans Medium 9";
+    padding: 3px 7px;
+    border-radius: 6px;
+    background-color: #213246;
+    text-color: #ccdaeb;
+}
+
+textbox-move, textbox-open, textbox-close {
+    text-color: @hint;
+    vertical-align: 0.5;
+    font: "Adwaita Sans 10";
+}
+
+textbox-arrows { content: "↑ ↓"; }
+textbox-move { content: "Выбор"; }
+textbox-return { content: "Enter"; }
+textbox-open { content: "Открыть"; }
+textbox-esc { content: "Esc"; }
+textbox-close { content: "Закрыть"; expand: false; }
+
+@media (enabled: DMENU) {
+    inputbar { children: [ prompt, entry, case-indicator ]; }
+    prompt { text-color: @mint; vertical-align: 0.5; }
+    mode-switcher, keybar { enabled: false; }
+}
